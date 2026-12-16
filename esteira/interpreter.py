@@ -33,7 +33,11 @@ class Extracted(BaseModel):
 class Interpreter:
     def __init__(self, model=None):
         self.model = model or os.environ.get('GEMINI_MODEL')
-        self.attempt_timeout = 300  # segundos por tentativa
+        try:
+            _t = float(os.environ.get("ESTEIRA_ATTEMPT_TIMEOUT", "").strip())
+        except ValueError:
+            _t = 0.0
+        self.attempt_timeout = _t if _t > 0 and _t != float("inf") else 60  # segundos por tentativa
 
     async def _run_once(self, agent, content):
         service = InMemorySessionService()
