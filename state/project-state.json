@@ -123,6 +123,25 @@
     {
       "check": "INV5 M5 serialização estrutural do grafo",
       "result": "mutante morto por 'sem sobreposição entre sistemas' (AC20)"
+    },
+    {
+      "check": "revisão independente sem Gemini (reviewer Sonnet/high, SHA a7975c6)",
+      "verdict": "PASS COM RESSALVAS",
+      "findings": "live_flow NameError(blocked) [corrigido]; M6 sobrevivia [corrigido: teste + mutante, morto]; sem timeout por tentativa [FIX-W2A-BUDGET]; verify do gate vale no SHA do GREEN com checkout LF; mutation_inv5 exige repo com .venv",
+      "regression": "27 passed no checkout do SHA revisado"
+    },
+    {
+      "check": "FIX-W2A-BUDGET RED/GREEN",
+      "base": "6107531",
+      "red_sha": "4e0bae6",
+      "green_sha": "41feb73",
+      "result": "RED PASS (AC-BUDGET-1/2), GREEN PASS, verify PASS (estrutural); revisão independente do delta pendente na próxima revisão",
+      "evidence_dir": "D:/Docs/Workspace/mba-ia-workspace/desafios/nimbus-evidence-w2a-budget"
+    },
+    {
+      "check": "regressão determinística no HEAD 41feb73",
+      "command": "uv run pytest -q qa; uv run pytest -q; python scripts/nimbus_preflight.py",
+      "result": "qa 29 passed (191 s); simuladores 10 passed; preflight 11 PASS"
     }
   ],
   "blockers": [
@@ -138,7 +157,7 @@
       "detail": "Free Tier gemini-3.8-flash: 20 req/dia esgotadas; fluxo live completo precisa >=12 chamadas; reset em ~10h43m (a partir de 21:17 UTC). Opções: outro modelo habilitado/cota, ou aguardar reset"
     }
   ],
-  "next_action": "Revisão independente (sem Gemini) de W1/INV5/schema/retry/harness/rastreabilidade; depois W3 live final apenas com cota disponível. Sem push.",
+  "next_action": "W3 final live exige cota/modelo: trocar GEMINI_MODEL (outro modelo com cota) ou aguardar reset da cota diária; depois UMA execução live_flow em clone limpo + reviewer novo; depois W4. Sem push.",
   "runtime_tests": "NOT_RUN",
   "claude_usage": "UNAVAILABLE",
   "methodology_commit": "8e39b53b689cb4a41192f943dd956b1eaea896d6"
