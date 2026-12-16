@@ -12,6 +12,8 @@ ESPERAS = (5, 15)  # 3 tentativas totais
 
 
 def _transitorio(exc):
+    if isinstance(exc, TimeoutError):
+        return True
     if isinstance(exc, errors.ServerError):
         return True
     if isinstance(exc, errors.ClientError) and getattr(exc, 'code', None) == 429:
@@ -31,6 +33,7 @@ class Extracted(BaseModel):
 class Interpreter:
     def __init__(self, model=None):
         self.model = model or os.environ.get('GEMINI_MODEL')
+        self.attempt_timeout = 300  # segundos por tentativa
 
     async def _run_once(self, agent, content):
         service = InMemorySessionService()
@@ -63,7 +66,7 @@ class Interpreter:
         content = json.dumps({'texto': text, 'pedido_anterior': previous, 'campo_perguntado': field}, ensure_ascii=False)
         for tentativa in range(len(ESPERAS) + 1):
             try:
-                result = await self._run_once(agent, content)
+                result = await asyncio.wait_for(self._run_once(agent, content), self.attempt_timeout)
                 break
             except Exception as exc:
                 if tentativa >= len(ESPERAS) or not _transitorio(exc):
