@@ -142,6 +142,18 @@
       "check": "regressão determinística no HEAD 41feb73",
       "command": "uv run pytest -q qa; uv run pytest -q; python scripts/nimbus_preflight.py",
       "result": "qa 29 passed (191 s); simuladores 10 passed; preflight 11 PASS"
+    },
+    {
+      "check": "probe Gemini #3 (novo modelo)",
+      "result": "gemini-3.5-flash-lite OK; extração correta; 7.8 s incluindo 1 retry de 503 transitório (5 s de espera)",
+      "model_calls": ">=2 requisições (1 x 503 + 1 sucesso)"
+    },
+    {
+      "check": "FIX-W2A-TIMEOUT-CFG RED/GREEN",
+      "red_sha": "5cd7166",
+      "green_sha": "9795a3e",
+      "result": "RED PASS (AC-CFG-1), GREEN PASS, verify estrutural PASS; teto por extração 3*60+20=200 s (antes 920 s)",
+      "evidence_dir": "D:/Docs/Workspace/mba-ia-workspace/desafios/nimbus-evidence-w2a-timeoutcfg"
     }
   ],
   "blockers": [
@@ -157,7 +169,7 @@
       "detail": "Free Tier gemini-3.8-flash: 20 req/dia esgotadas; fluxo live completo precisa >=12 chamadas; reset em ~10h43m (a partir de 21:17 UTC). Opções: outro modelo habilitado/cota, ou aguardar reset"
     }
   ],
-  "next_action": "W3 final live exige cota/modelo: trocar GEMINI_MODEL (outro modelo com cota) ou aguardar reset da cota diária; depois UMA execução live_flow em clone limpo + reviewer novo; depois W4. Sem push.",
+  "next_action": "Revisão independente (sem Gemini) do delta BUDGET+TIMEOUT-CFG; depois UMA execução live_flow em clone limpo; W4.",
   "runtime_tests": "NOT_RUN",
   "claude_usage": "UNAVAILABLE",
   "methodology_commit": "8e39b53b689cb4a41192f943dd956b1eaea896d6"
