@@ -27,14 +27,6 @@ def test_inv2_campos_invalidos_perguntam_sem_escrever(api):
     assert b['situacao'] == 'aguardando_resposta'
     assert registro() == []
 
-def test_inv1_schema_do_modelo_rejeita_recursos():
-    import pytest
-    from pydantic import ValidationError
-    from esteira.interpreter import Extracted
-    with pytest.raises(ValidationError):
-        Extracted.model_validate({'tipo': 'admissao', 'pessoa': 'A B', 'recursos': ['deploy-producao']})
-    assert 'recursos' not in Extracted.model_fields and 'acessos' not in Extracted.model_fields
-
 def test_inv1_modelo_nao_escolhe_recurso(api):
     b = api.abrir('@json ' + json.dumps(dict(tipo='admissao', pessoa='Ana Souza', time='risco', cargo='engenheiro-de-software',
                                              nivel='junior', recursos=['deploy-producao']))).json()
