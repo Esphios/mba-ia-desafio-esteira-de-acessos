@@ -1,0 +1,20 @@
+{
+  "spec_paths": [
+    "docs/engineering/specs/FIX-EXAMPLE.md"
+  ],
+  "test_paths": [
+    "qa/test_fix_example.py"
+  ],
+  "support_paths": [],
+  "command": [
+    "uv",
+    "run",
+    "pytest",
+    "-q",
+    "qa/test_fix_example.py"
+  ],
+  "red_exit_codes": [
+    1
+  ],
+  "red_pattern": "AssertionError: AC-EXAMPLE"
+}

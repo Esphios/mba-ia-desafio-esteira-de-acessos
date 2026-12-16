@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "executor": "claude-code",
+  "project": "esteira-de-acessos",
+  "project_type": "brownfield",
+  "source_base_sha": "9acdff9c08c2ad96c88c8c4a427e42e9c7823b4e",
+  "received_candidate_sha": "9a812c3e97b30456bb9d6a4be1851f6bd9912cd7",
+  "baseline": {
+    "status": "APPROVED",
+    "approved_sha": "9a812c3e97b30456bb9d6a4be1851f6bd9912cd7",
+    "approval": "Aprovação global explícita do usuário (baseline e plano) em 2026-12-16; escopo: código candidato 9a812c3 + metodologia"
+  },
+  "current_unit": "W1",
+  "units": {
+    "W0": "DONE",
+    "W1": "ELIGIBLE",
+    "W2a": "CONDITIONAL",
+    "W2b": "CONDITIONAL",
+    "W2c": "CONDITIONAL",
+    "W3": "NOT_STARTED",
+    "W4": "NOT_STARTED"
+  },
+  "evidence": [
+    {
+      "check": "protected committed trees",
+      "command": "git diff --exit-code 9acdff9c08c2ad96c88c8c4a427e42e9c7823b4e 9a812c3e97b30456bb9d6a4be1851f6bd9912cd7 -- dados/ nimbus/ testes/",
+      "exit_code": 0,
+      "scope": "local Git history only"
+    },
+    {
+      "check": "offline installation Python 3.12",
+      "command": "uv sync --locked --offline --python 3.12",
+      "exit_code": 2,
+      "result": "interpreter unavailable"
+    },
+    {
+      "check": "offline installation Python 3.13.5",
+      "command": "uv sync --locked --offline --python <local Python 3.13.5>",
+      "exit_code": 1,
+      "result": "pydantic 2.13.5 not cached"
+    },
+    {
+      "check": "static preflight",
+      "command": "python scripts/nimbus_preflight.py",
+      "exit_code": 0,
+      "scope": "11 static checks; local Git only"
+    },
+    {
+      "check": "gate smoke test",
+      "result": "PASS",
+      "scope": "synthetic disposable Git repo: RED/GREEN/verify and tampered log rejection, log runner exit 0; no product behavior tested"
+    },
+    {
+      "check": "preflight W0 reexecutado",
+      "command": "python scripts/nimbus_preflight.py",
+      "exit_code": 0,
+      "scope": "11 PASS estáticos"
+    },
+    {
+      "check": "instalação Python 3.12.10",
+      "command": "uv sync --locked --python 3.12",
+      "exit_code": 0,
+      "result": "ADK 2.2.0 instalado"
+    },
+    {
+      "check": "simuladores",
+      "command": "uv run pytest -q",
+      "exit_code": 0,
+      "result": "10 passed; testa apenas simuladores"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "B01",
+      "scope": "runtime validation in analysis environment",
+      "resolution": "run uv sync --locked in local network-enabled environment with Python >=3.12",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "B02",
+      "scope": "live evaluator",
+      "resolution": "configure GOOGLE_API_KEY and GEMINI_MODEL enabled in user's AI Studio project, verify quota",
+      "status": "OPEN_LOCAL"
+    }
+  ],
+  "next_action": "W1: criar qa/ e caracterização contra candidato intacto; sem RED fabricado; B02 bloqueia apenas testes live. Sem push.",
+  "runtime_tests": "NOT_RUN",
+  "claude_usage": "UNAVAILABLE"
+}
