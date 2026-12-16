@@ -17,7 +17,7 @@
     "W2a": "RED_GREEN_DONE_REVIEW_IN_W3",
     "W2b": "N/A",
     "W2c": "N/A",
-    "W3": "IN_PROGRESS_REVIEWER",
+    "W3": "BLOCKED_QUOTA_EXHAUSTED",
     "W4": "WAITING"
   },
   "evidence": [
@@ -102,6 +102,27 @@
       "check": "probe Gemini #2 pós-fix (1 chamada)",
       "result": "OK extração correta (Priscila, desligamento); latência 86.9 s",
       "model_calls": "1 observável (retries internos do SDK não observáveis)"
+    },
+    {
+      "check": "W3 live #1 (SHA 635881b, reviewer; sessão fechada antes do relatório; logs lidos pelo coordenador)",
+      "result": "29 checks; PASS passos 1-7 e parte do 8; FAIL: Marcos (503 persistente, 3 tentativas), verificadores Renata/Priscila (UNDETERMINED: saída não capturada), reinício da API no passo 11 (UNDETERMINED)",
+      "model_calls": "8 extrações observadas; latência por extração de ~3 a ~8 min",
+      "evidence_dir": "scratchpad w3r (fora do repo)"
+    },
+    {
+      "check": "W3 live #2 (SHA 50673ed, coordenador, 196 s)",
+      "result": "BLOCKED: 429 RESOURCE_EXHAUSTED, quota GenerateRequestsPerDayPerProjectPerModel-FreeTier, limite 20/dia, modelo gemini-3.8-flash, retryDelay 38596 s (~10h43m)",
+      "classification": "QUOTA_EXHAUSTED (externa); falha 'Beatriz KeyError situacao' = HARNESS_DEFECT corrigido (classificação/abort BLOCKED)",
+      "model_calls": "3 extrações bem-sucedidas (Rodrigo x3) + 2 pedidos rejeitados por 429",
+      "evidence_dir": "D:/Docs/Workspace/mba-ia-workspace/desafios/nimbus-evidence-w3"
+    },
+    {
+      "check": "retentativas ADK/SDK instalados (google-adk 2.2.0, google-genai 2.34.0)",
+      "result": "genai retry_args(None)=1 tentativa (sem retry HTTP padrão); ADK retry_options=None. Sem sobreposição: único retry é o da aplicação (3 tentativas, 5s/15s). Latência vem do modelo, não de retries empilhados."
+    },
+    {
+      "check": "INV5 M5 serialização estrutural do grafo",
+      "result": "mutante morto por 'sem sobreposição entre sistemas' (AC20)"
     }
   ],
   "blockers": [
@@ -113,11 +134,11 @@
     },
     {
       "id": "B02",
-      "status": "RESOLVED",
-      "detail": "GEMINI_MODEL configurado; modelo aceito pelo ADK 2.2.0 após fix de schema"
+      "status": "OPEN_GLOBAL_FOR_LIVE",
+      "detail": "Free Tier gemini-3.8-flash: 20 req/dia esgotadas; fluxo live completo precisa >=12 chamadas; reset em ~10h43m (a partir de 21:17 UTC). Opções: outro modelo habilitado/cota, ou aguardar reset"
     }
   ],
-  "next_action": "Aguardar relatório do reviewer W3 (SHA c56670d); depois W4.",
+  "next_action": "Revisão independente (sem Gemini) de W1/INV5/schema/retry/harness/rastreabilidade; depois W3 live final apenas com cota disponível. Sem push.",
   "runtime_tests": "NOT_RUN",
   "claude_usage": "UNAVAILABLE",
   "methodology_commit": "8e39b53b689cb4a41192f943dd956b1eaea896d6"

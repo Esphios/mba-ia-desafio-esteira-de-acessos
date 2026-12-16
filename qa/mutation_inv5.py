@@ -21,6 +21,9 @@ MUTANTS = [
      [("    async def execute_system(ctx, system):\n        key=ctx.session.id;",
        "    async def execute_system(ctx, system):\n        import asyncio as _a\n        await _a.sleep({'email':0,'github':3,'chat':6,'nuvem':9}[system])\n        key=ctx.session.id;")],
      'qa/test_characterization.py', 'carla'),
+    ('M5 ramos encadeados em serie (grafo estrutural, sem atraso)', 'esteira/workflow.py',
+     [("(email,github,chat,nuvem,sensiveis),JoinNode(name='juncao'),concluir", "email,github,chat,nuvem,sensiveis,concluir")],
+     'qa/test_characterization.py', 'carla'),
 ]
 
 for name, rel, edits, test, k in MUTANTS:

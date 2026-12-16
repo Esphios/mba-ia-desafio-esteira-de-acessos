@@ -31,8 +31,26 @@ def verificar(*a):
     return r.returncode
 def check(name, cond, extra=''):
     res.append((name, bool(cond))); print(('PASS ' if cond else 'FAIL ') + name, extra, flush=True)
-def abrir(t): return h('POST', API + '/pedidos', json={'texto': t})
-def resp(pid, pend, r): return h('POST', f'{API}/pedidos/{pid}/respostas', json={'pendencia_id': pend, 'resposta': r})
+class Blocked(Exception): pass
+def classificar(pid):
+    """Se o pedido falhou por causa do provedor, devolve a classe (BLOCKED); senão None (defeito do produto/harness)."""
+    falhas = [x for x in h('GET', f'{API}/pedidos/{pid}/trilha').json() if x['etapa'] == 'falha']
+    msg = json.dumps(falhas[-1]['detalhe'], ensure_ascii=False) if falhas else ''
+    if 'RESOURCE_EXHAUSTED' in msg and ('PerDay' in msg or 'per day' in msg.lower()): return 'QUOTA_EXHAUSTED'
+    if 'RESOURCE_EXHAUSTED' in msg or 'UNAVAILABLE' in msg: return 'EXTERNAL_PROVIDER_UNAVAILABLE'
+    return None
+def abrir(t):
+    r = h('POST', API + '/pedidos', json={'texto': t}); b = r.json()
+    if b.get('situacao') == 'falhou':
+        c = classificar(b['pedido_id'])
+        if c: raise Blocked(f'{c} ao interpretar: {t[:40]}')
+    return r
+def resp(pid, pend, r):
+    x = h('POST', f'{API}/pedidos/{pid}/respostas', json={'pendencia_id': pend, 'resposta': r})
+    if x.status_code == 200 and x.json().get('situacao') == 'falhou':
+        c = classificar(pid)
+        if c: raise Blocked(f'{c} ao retomar pedido {pid[:6]}')
+    return x
 def estado(e): return h('GET', SIM + '/admin/estado', params={'email': e}).json()
 def count_extr(pid):
     n = sum(1 for x in h('GET', f'{API}/pedidos/{pid}/trilha').json() if x['etapa'] == 'pedido_estruturado'); calls['extracoes'] += n
@@ -120,6 +138,8 @@ try:
     check('11 log de consultas ao diretório', log.exists() and log.read_text(encoding='utf-8').strip() != '')
     allreg = h('GET', SIM + '/admin/registro').json()
     check('geral: nenhum duplicado em todo o registro', all(c['efeito'] != 'duplicado' for c in allreg))
+except Blocked as exc:
+    blocked = str(exc); print('BLOCKED', blocked, flush=True)
 except Exception as exc:
     check('execução sem exceção', False, f'{type(exc).__name__}: {exc}')
 finally:
@@ -129,6 +149,6 @@ finally:
     for p in procs:
         try: p.wait(15)
         except Exception: pass
-ok = all(v for _, v in res)
-print(json.dumps({'checks': len(res), 'falhas': [n for n, v in res if not v], 'extracoes_gemini_observadas': calls['extracoes']}, ensure_ascii=False))
-sys.exit(0 if ok else 1)
+ok = all(v for _, v in res) and not blocked
+print(json.dumps({'bloqueio': blocked, 'checks': len(res), 'falhas': [n for n, v in res if not v], 'extracoes_gemini_observadas': calls['extracoes']}, ensure_ascii=False))
+sys.exit(3 if blocked else (0 if ok else 1))  # 3 = BLOCKED (provedor), não FAIL de produto
