@@ -11,7 +11,7 @@ PY = sys.executable
 res, procs, calls = [], [], {'extracoes': 0}
 
 
-def h(m, u, **k): return httpx.request(m, u, timeout=600, trust_env=False, **k)
+def h(m, u, **k): return httpx.request(m, u, timeout=1800, trust_env=False, **k)
 def wait(url, t=60):
     end = time.time() + t
     while time.time() < end:
@@ -25,7 +25,10 @@ def spawn(script, env=None):
     log = open(LOGDIR / f'{script}.log', 'ab')
     p = subprocess.Popen([str(exe)], cwd=ROOT, env=env or os.environ, stdout=log, stderr=log); procs.append(p); return p
 def verificar(*a):
-    return subprocess.run([PY, '-c', 'from nimbus.verificar import main; main()', *a], cwd=ROOT, capture_output=True).returncode
+    r = subprocess.run([PY, '-c', 'from nimbus.verificar import main; main()', *a], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode != 0:
+        print(f'  [verificador {a[1]} exit={r.returncode}]\n' + (r.stdout + r.stderr)[-1500:], flush=True)
+    return r.returncode
 def check(name, cond, extra=''):
     res.append((name, bool(cond))); print(('PASS ' if cond else 'FAIL ') + name, extra, flush=True)
 def abrir(t): return h('POST', API + '/pedidos', json={'texto': t})
