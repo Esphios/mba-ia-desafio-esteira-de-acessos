@@ -2,14 +2,13 @@
 import json
 import os
 from uuid import uuid4
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 from google.adk import Agent, Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
 
 class Extracted(BaseModel):
-    model_config = ConfigDict(extra='forbid')
     tipo: str | None = None
     pessoa: str | None = None
     time: str | None = None
