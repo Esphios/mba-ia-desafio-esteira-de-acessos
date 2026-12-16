@@ -65,7 +65,11 @@ def test_ac15_ac16_ac24_ac25_tiago_reinicio(api):
     api.restart()
     g = api.get(pid).json(); assert g['pendencia'] == pend and g['situacao'] == 'aguardando_resposta'
     t = api.trilha(pid).json(); assert t[:len(antes)] == antes
+    n_pre = len(registro())
     r = api.responder(pid, pend['id'], {'aprovado': True}); assert r.status_code == 200
+    pos = registro()[n_pre:]  # escritas após a aprovação: sensíveis dos sistemas diferentes em paralelo
+    assert {c['sistema'] for c in pos} >= {'github', 'nuvem'}
+    assert any(x['sistema'] != y['sistema'] and x['inicio'] < y['fim'] and y['inicio'] < x['fim'] for x in pos for y in pos), 'sensíveis sem sobreposição'
     assert r.json()['situacao'] == 'concluido'
     assert verificar('--pessoa', 'tiago.prado@nimbus.dev', '--time', 'plataforma', '--cargo', 'engenheiro-de-software', '--nivel', 'senior') == 0
     snap, reg = api.get(pid).json(), len(registro())

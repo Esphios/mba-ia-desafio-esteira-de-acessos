@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SIM, API = 'http://127.0.0.1:8100', 'http://127.0.0.1:8000'
 PY = sys.executable
 res, procs, calls = [], [], {'extracoes': 0}
+blocked = ''
 
 
 def h(m, u, **k): return httpx.request(m, u, timeout=1800, trust_env=False, **k)

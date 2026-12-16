@@ -24,6 +24,10 @@ MUTANTS = [
     ('M5 ramos encadeados em serie (grafo estrutural, sem atraso)', 'esteira/workflow.py',
      [("(email,github,chat,nuvem,sensiveis),JoinNode(name='juncao'),concluir", "email,github,chat,nuvem,sensiveis,concluir")],
      'qa/test_characterization.py', 'carla'),
+    ('M6 sensiveis criados em serie (gather sequencial)', 'esteira/workflow.py',
+     [("groups=await asyncio.gather(*(systems.create(key,ctx.state['identidade']['email'],sensitive,s)\n                                          for s in ('email','github','chat','nuvem')))",
+       "groups=[await systems.create(key,ctx.state['identidade']['email'],sensitive,s) for s in ('email','github','chat','nuvem')]")],
+     'qa/test_characterization.py', 'tiago'),
 ]
 
 for name, rel, edits, test, k in MUTANTS:
