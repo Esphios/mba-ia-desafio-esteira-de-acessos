@@ -14,10 +14,10 @@
   "units": {
     "W0": "DONE",
     "W1": "DONE_CHARACTERIZATION_PASS",
-    "W2a": "N/A",
+    "W2a": "RED_GREEN_DONE_REVIEW_IN_W3",
     "W2b": "N/A",
     "W2c": "N/A",
-    "W3": "BLOCKED_B02",
+    "W3": "IN_PROGRESS_REVIEWER",
     "W4": "WAITING"
   },
   "evidence": [
@@ -84,6 +84,24 @@
       "sha_revisado": "e93cc0e",
       "verdict": "PASS COM RESSALVAS (18 passed no checkout limpo; lacunas de asserção AC06/17/23/24/26, INV1, AC02 corrigidas depois em testes)",
       "note": "testes reforçados após a revisão: nova revisão do delta não feita; mudanças apenas em qa/"
+    },
+    {
+      "check": "probe Gemini #1 (1 requisição, modelo do .env)",
+      "result": "400 INVALID_ARGUMENT: additional_properties em response_schema (Extracted extra=forbid)",
+      "model_calls": "1 requisição rejeitada, 0 gerações"
+    },
+    {
+      "check": "FIX-W2A-SCHEMA RED",
+      "base": "af31e62",
+      "red_sha": "17ca765",
+      "command": "python scripts/agent_test_gate.py red/green/verify --manifest qa/w2a-schema.manifest.json",
+      "result": "RED PASS (AC-SCHEMA-1), GREEN em cf6d732, verify PASS",
+      "evidence_dir": "D:/Docs/Workspace/mba-ia-workspace/desafios/nimbus-evidence-w2a"
+    },
+    {
+      "check": "probe Gemini #2 pós-fix (1 chamada)",
+      "result": "OK extração correta (Priscila, desligamento); latência 86.9 s",
+      "model_calls": "1 observável (retries internos do SDK não observáveis)"
     }
   ],
   "blockers": [
@@ -95,13 +113,11 @@
     },
     {
       "id": "B02",
-      "scope": "live evaluator",
-      "resolution": "configure GOOGLE_API_KEY and GEMINI_MODEL enabled in user's AI Studio project, verify quota",
-      "status": "OPEN_LOCAL",
-      "detail": ".env tem GOOGLE_API_KEY preenchida; GEMINI_MODEL vazio. Falta escolher modelo habilitado e cota"
+      "status": "RESOLVED",
+      "detail": "GEMINI_MODEL configurado; modelo aceito pelo ADK 2.2.0 após fix de schema"
     }
   ],
-  "next_action": "W3 BLOQUEADA: definir GEMINI_MODEL (habilitado no AI Studio, com cota) no .env. Depois: executar os 12 passos live com reviewer novo. W4: README/regressão final. Sem push.",
+  "next_action": "Aguardar relatório do reviewer W3 (SHA c56670d); depois W4.",
   "runtime_tests": "NOT_RUN",
   "claude_usage": "UNAVAILABLE",
   "methodology_commit": "8e39b53b689cb4a41192f943dd956b1eaea896d6"
