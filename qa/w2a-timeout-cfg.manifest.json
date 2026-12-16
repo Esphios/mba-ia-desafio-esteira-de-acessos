@@ -1,0 +1,8 @@
+{
+  "spec_paths": ["docs/engineering/specs/FIX-W2A-TIMEOUT-CFG.md"],
+  "test_paths": ["qa/test_w2a_timeout_cfg.py"],
+  "support_paths": [],
+  "command": ["uv", "run", "pytest", "-q", "qa/test_w2a_timeout_cfg.py"],
+  "red_exit_codes": [1],
+  "red_pattern": "AC-CFG-1: padrao deve ser 60 s"
+}
