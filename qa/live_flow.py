@@ -39,6 +39,7 @@ def classificar(pid):
     msg = json.dumps(falhas[-1]['detalhe'], ensure_ascii=False) if falhas else ''
     if 'RESOURCE_EXHAUSTED' in msg and ('PerDay' in msg or 'per day' in msg.lower()): return 'QUOTA_EXHAUSTED'
     if 'RESOURCE_EXHAUSTED' in msg or 'UNAVAILABLE' in msg: return 'EXTERNAL_PROVIDER_UNAVAILABLE'
+    if falhas and falhas[-1]['detalhe'].get('erro') == 'TimeoutError': return 'PROVIDER_TIMEOUT_UNDETERMINED'  # 3 tentativas x attempt_timeout sem resposta; causa não provada
     return None
 def abrir(t):
     r = h('POST', API + '/pedidos', json={'texto': t}); b = r.json()
