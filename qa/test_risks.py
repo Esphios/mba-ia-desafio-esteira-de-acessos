@@ -27,6 +27,14 @@ def test_inv2_campos_invalidos_perguntam_sem_escrever(api):
     assert b['situacao'] == 'aguardando_resposta'
     assert registro() == []
 
+def test_inv1_schema_do_modelo_rejeita_recursos():
+    import pytest
+    from pydantic import ValidationError
+    from esteira.interpreter import Extracted
+    with pytest.raises(ValidationError):
+        Extracted.model_validate({'tipo': 'admissao', 'pessoa': 'A B', 'recursos': ['deploy-producao']})
+    assert 'recursos' not in Extracted.model_fields and 'acessos' not in Extracted.model_fields
+
 def test_inv1_modelo_nao_escolhe_recurso(api):
     b = api.abrir('@json ' + json.dumps(dict(tipo='admissao', pessoa='Ana Souza', time='risco', cargo='engenheiro-de-software',
                                              nivel='junior', recursos=['deploy-producao']))).json()
@@ -39,7 +47,8 @@ def test_inv3_grava_e_falha_em_todos_e_remocoes(api):
     b = api.abrir('Admissão do Tiago Prado, engenheiro de software sênior no time de Plataforma.').json()
     b = api.responder(b['pedido_id'], b['pendencia']['id'], {'aprovado': True}).json()
     assert b['situacao'] == 'concluido', b
-    assert all(c['efeito'] != 'duplicado' for c in registro())
+    reg = registro(); assert all(c['efeito'] != 'duplicado' for c in reg)
+    assert sum(1 for c in reg if c['status'] == 504) >= 4  # falhas aplicadas de fato
     assert verificar('--pessoa', 'tiago.prado@nimbus.dev', '--time', 'plataforma', '--cargo', 'engenheiro-de-software', '--nivel', 'senior') == 0
     sim('POST', '/admin/falhas', json={s: {'modo': 'grava_e_falha', 'vezes': 2} for s in ('email', 'github', 'chat', 'nuvem')})
     b = api.abrir('Desligamento do Marcos Vieira.').json(); assert b['situacao'] == 'concluido', b
@@ -58,7 +67,7 @@ def test_inv4_respostas_invalidas(api):
     pid, pend = b['pedido_id'], b['pendencia']['id']
     snap, n = api.get(pid).json(), len(registro())
     for resp in ({'aprovado': 'true'}, {}, {'texto': 'sim'}):
-        assert api.responder(pid, pend, resp).status_code in (409, 422)
+        assert api.responder(pid, pend, resp).status_code == 422  # contrato só define 409 para pendência; 422 é validação de corpo (desvio documentado)
     assert api.responder(pid, 'errada', {'aprovado': True}).status_code == 409
     assert api.get(pid).json() == snap and len(registro()) == n
     assert api.responder(pid, pend, {'aprovado': False}).json()['situacao'] == 'concluido'

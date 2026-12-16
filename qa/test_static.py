@@ -43,3 +43,27 @@ def test_ac27_readme_secoes_e_referencias():
         f = ROOT / path
         assert f.exists(), path
         if sym: assert sym in f.read_text(encoding='utf-8'), (path, sym)
+
+
+def test_ac01_versao_instalada():
+    from importlib.metadata import version
+    assert version('google-adk') == '2.2.0'
+
+
+def test_ac02_smoke_esteira_api_porta_8000(tmp_path):
+    """Sobe o comando documentado `esteira-api` (sem chamar Gemini) e consulta a porta 8000."""
+    import os, sys, time, httpx
+    env = {**os.environ, 'ESTEIRA_STATE_DIR': str(tmp_path)}
+    p = subprocess.Popen([sys.executable, '-c', 'from esteira.api import main; main()'], cwd=ROOT, env=env,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(60):
+            try:
+                r = httpx.get('http://localhost:8000/pedidos/inexistente', timeout=2, trust_env=False)
+                assert r.status_code == 404
+                return
+            except httpx.TransportError:
+                time.sleep(.5)
+        raise AssertionError('API não respondeu em :8000')
+    finally:
+        p.terminate(); p.wait(15)

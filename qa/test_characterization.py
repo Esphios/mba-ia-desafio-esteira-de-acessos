@@ -36,7 +36,7 @@ def test_ac06_ac07_rodrigo_pergunta_e_corrige(api):
     b = api.abrir(RODRIGO).json()
     assert b['situacao'] == 'aguardando_resposta' and b['pendencia']['tipo'] == 'dado_faltante'
     assert set(b) == KEYS
-    e = estado('rodrigo.salles@nimbus.dev'); assert not any(e.get(k) for k in ('email', 'github', 'chat', 'nuvem') if k in e), e
+    assert estado('rodrigo.salles@nimbus.dev') == {'email': False, 'times_github': [], 'canais': [], 'papeis_nuvem': []}
     n = len(registro())
     b2 = api.responder(b['pedido_id'], b['pendencia']['id'], {'texto': 'É do time Jurídico'}).json()
     assert b2['situacao'] == 'aguardando_resposta' and b2['pendencia']['id'] != b['pendencia']['id']
@@ -80,18 +80,34 @@ def test_ac15_ac16_ac24_ac25_tiago_reinicio(api):
     # AC24: cada escrita do registro (efeito != nenhum) tem chamada correspondente na trilha com resultado
     reg = registro()  # o registro dos simuladores lista as escritas (ou todas as chamadas que registra)
     assert len(sis) >= len(reg), (len(sis), len(reg))
-    assert {(x['detalhe']['metodo'], x['detalhe']['caminho']) for x in sis if x['detalhe'].get('status') in (200, 201, 204)} 
+    writes_t = [x['detalhe'] for x in sis]
+    assert sorted(w['status'] for w in writes_t) == sorted(c['status'] for c in reg)  # AC24 sem falhas: 1:1 com o registro
     assert all('status' in x['detalhe'] or 'erro' in x['detalhe'] for x in sis)
     # pós-reinício: trilha continua disponível
     api.restart(); assert api.trilha(pid).json() == t
 
 
-def test_ac17_ac18_ac19_renata_falhas(api):
+def test_ac17_ac18_ac19_ac24_renata_falhas(api):
     r = sim('POST', '/admin/falhas', json={'chat': {'modo': 'indisponivel', 'vezes': 3}, 'nuvem': {'modo': 'grava_e_falha', 'vezes': 1}})
     assert r.status_code == 200, r.text
-    b = api.abrir(RENATA).json(); assert b['situacao'] == 'concluido', b
+    r = api.abrir(RENATA); assert r.status_code == 201
+    b = r.json(); assert b['situacao'] == 'concluido', b
     assert verificar('--pessoa', 'renata.duarte@nimbus.dev', '--time', 'pagamentos', '--cargo', 'analista-de-produto', '--nivel', 'junior') == 0
-    assert all(c.get('efeito') != 'duplicado' for c in registro())
+    reg = registro()
+    assert all(c['efeito'] != 'duplicado' for c in reg)
+    # falhas realmente consumidas
+    assert sorted(c['status'] for c in reg if c['sistema'] == 'chat' and c['status'] == 503) == [503] * 3
+    assert [c['efeito'] for c in reg if c['status'] == 504] == ['criado'] and [c['sistema'] for c in reg if c['status'] == 504] == ['nuvem']
+    e = estado('renata.duarte@nimbus.dev')
+    assert sorted(c['canal'] for c in e['canais']) == ['avisos', 'geral', 'pagamentos']
+    assert all(c['registros'] == 1 for c in e['canais'])
+    assert sorted(p['papel'] for p in e['papeis_nuvem']) == ['leitura-basica', 'pagamentos-leitura']
+    assert all(p['atribuicoes'] == 1 for p in e['papeis_nuvem'])
+    # AC24: trilha traz cada chamada de escrita com status, incluindo tentativas
+    t = api.trilha(b['pedido_id']).json()
+    writes_t = [x['detalhe'] for x in t if x['etapa'] == 'sistema']
+    assert sorted(w['status'] for w in writes_t) == sorted(c['status'] for c in reg)
+    assert any(w['tentativa'] > 1 for w in writes_t)
 
 
 def test_ac21_ac22_ac23_desligamentos(api):
@@ -103,7 +119,9 @@ def test_ac21_ac22_ac23_desligamentos(api):
     assert verificar('--pessoa', 'marcos.vieira@nimbus.dev', '--desligado') == 0
     assert estado('priscila.alencar@nimbus.dev') == priscila_antes
     sim('POST', '/admin/falhas', json={'email': {'modo': 'indisponivel', 'vezes': 2}})
+    n0 = len(registro())
     b = api.abrir('Desligamento da Priscila Alencar.').json(); assert b['situacao'] == 'concluido'
+    assert [c['status'] for c in registro()[n0:] if c['sistema'] == 'email'].count(503) == 2
     assert verificar('--pessoa', 'priscila.alencar@nimbus.dev', '--desligado') == 0
 
 
@@ -113,3 +131,9 @@ def test_ac26_404_409(api):
     assert api.responder('nao-existe', 'x', {'texto': 'a'}).status_code == 404
     b = api.abrir(RODRIGO).json()
     assert api.responder(b['pedido_id'], 'outra', {'texto': 'dados'}).status_code == 409
+    assert set(b['pendencia']) >= {'id', 'tipo', 'mensagem'} and b['pendencia']['tipo'] == 'dado_faltante'
+    ok = api.responder(b['pedido_id'], b['pendencia']['id'], {'texto': 'dados'})
+    assert ok.status_code == 200 and set(ok.json()) == KEYS
+    g = api.get(b['pedido_id']); assert g.status_code == 200 and set(g.json()) == KEYS and g.json()['pedido_id'] == b['pedido_id']
+    assert g.json()['acessos'].keys() == {'criados', 'revogados'}
+    assert api.trilha(b['pedido_id']).status_code == 200
