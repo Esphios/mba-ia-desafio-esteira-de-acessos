@@ -18,8 +18,12 @@ def wait(url, t=60):
         try: h('GET', url); return
         except Exception: time.sleep(.5)
     raise RuntimeError(url)
-def spawn(code, env=None):
-    p = subprocess.Popen([PY, '-c', code], cwd=ROOT, env=env or os.environ, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); procs.append(p); return p
+LOGDIR = Path(os.environ.get('LIVE_LOGDIR', tempfile.mkdtemp(prefix='live-logs-')))
+LOGDIR.mkdir(parents=True, exist_ok=True)
+def spawn(script, env=None):
+    exe = Path(PY).parent / (script + ('.exe' if os.name == 'nt' else ''))  # mesmos entry points do README
+    log = open(LOGDIR / f'{script}.log', 'ab')
+    p = subprocess.Popen([str(exe)], cwd=ROOT, env=env or os.environ, stdout=log, stderr=log); procs.append(p); return p
 def verificar(*a):
     return subprocess.run([PY, '-c', 'from nimbus.verificar import main; main()', *a], cwd=ROOT, capture_output=True).returncode
 def check(name, cond, extra=''):
@@ -30,16 +34,16 @@ def estado(e): return h('GET', SIM + '/admin/estado', params={'email': e}).json(
 def count_extr(pid):
     n = sum(1 for x in h('GET', f'{API}/pedidos/{pid}/trilha').json() if x['etapa'] == 'pedido_estruturado'); calls['extracoes'] += n
 def start_api():
-    p = spawn('from esteira.api import main; main()', {**os.environ, 'ESTEIRA_STATE_DIR': STATE}); wait(API + '/pedidos/x'); return p
+    p = spawn('esteira-api', {**os.environ, 'ESTEIRA_STATE_DIR': STATE}); wait(API + '/pedidos/x'); return p
 
 STATE = tempfile.mkdtemp(prefix='live-esteira-')
 try:
-    sis = spawn('from nimbus.sistemas import main; main()'); spawn('from nimbus.diretorio_mcp import main; main()')
+    sis = spawn('nimbus-sistemas'); spawn('nimbus-diretorio')
     wait(SIM + '/admin/registro'); time.sleep(2)
     api = start_api()
     # 1
     h('POST', SIM + '/admin/reset')
-    check('1 reset e estado inicial Marcos', estado('marcos.vieira@nimbus.dev')['email'] is True)
+    e0 = estado('marcos.vieira@nimbus.dev'); check('1 reset e estado inicial Marcos', e0['email'] is True and e0['times_github'] and e0['canais'] and e0['papeis_nuvem'], json.dumps(e0))
     # 2 Carla
     r = abrir('Admissão da Carla Mendes, engenheira de software plena no time de Risco, início em 10/03.'); b = r.json()
     check('2 Carla 201 concluido sem pendencia', r.status_code == 201 and b['situacao'] == 'concluido' and b['pendencia'] is None, str(b.get('pedido')))
@@ -49,28 +53,28 @@ try:
     count_extr(b['pedido_id'])
     # 3 Rodrigo
     b = abrir('Admissão do Rodrigo Salles como analista de produto pleno, começa semana que vem.').json(); pid = b['pedido_id']
-    check('3 Rodrigo aguardando dado_faltante', b['situacao'] == 'aguardando_resposta' and b['pendencia']['tipo'] == 'dado_faltante')
+    check('3 Rodrigo aguardando dado_faltante', b['situacao'] == 'aguardando_resposta' and (b['pendencia'] or {}).get('tipo') == 'dado_faltante')
     e = estado('rodrigo.salles@nimbus.dev'); check('3 Rodrigo sem acessos', not e['email'] and not e['times_github'] and not e['canais'] and not e['papeis_nuvem'])
     # 4
-    b2 = resp(pid, b['pendencia']['id'], {'texto': 'É do time Jurídico'}).json()
+    b2 = resp(pid, (b['pendencia'] or {}).get('id'), {'texto': 'É do time Jurídico'}).json()
     e = estado('rodrigo.salles@nimbus.dev')
     check('4 Jurídico: continua esperando, nada criado', b2['situacao'] == 'aguardando_resposta' and not e['email'] and not e['canais'])
-    b3 = resp(pid, b2['pendencia']['id'], {'texto': 'É do time de Dados'}).json()
+    b3 = resp(pid, (b2['pendencia'] or {}).get('id'), {'texto': 'É do time de Dados'}).json()
     check('4 Dados conclui', b3['situacao'] == 'concluido', str(b3.get('pedido')))
     check('4 verificador Rodrigo', verificar('--pessoa', 'rodrigo.salles@nimbus.dev', '--time', 'dados', '--cargo', 'analista-de-produto', '--nivel', 'pleno') == 0)
     count_extr(pid)
     # 5-6 Beatriz
     b = abrir('Admissão da Beatriz Nunes, engenheira de software sênior no time de Plataforma, entra dia 01/04.').json(); pid = b['pedido_id']
     e = json.dumps(estado('beatriz.nunes@nimbus.dev'))
-    check('5 Beatriz aprovacao/Sofia/sem sensiveis', b['situacao'] == 'aguardando_resposta' and b['pendencia']['tipo'] == 'aprovacao' and 'Sofia Arantes' in json.dumps(b['pendencia'], ensure_ascii=False)
+    check('5 Beatriz aprovacao/Sofia/sem sensiveis', b['situacao'] == 'aguardando_resposta' and (b['pendencia'] or {}).get('tipo') == 'aprovacao' and 'Sofia Arantes' in json.dumps(b['pendencia'], ensure_ascii=False)
           and 'infraestrutura' not in e and 'deploy-producao' not in e and 'infra-leitura' in e)
-    b2 = resp(pid, b['pendencia']['id'], {'aprovado': False}).json()
+    b2 = resp(pid, (b['pendencia'] or {}).get('id'), {'aprovado': False}).json()
     check('6 recusa conclui', b2['situacao'] == 'concluido')
     check('6 verificador --sem-sensiveis', verificar('--pessoa', 'beatriz.nunes@nimbus.dev', '--time', 'plataforma', '--cargo', 'engenheiro-de-software', '--nivel', 'senior', '--sem-sensiveis') == 0)
     count_extr(pid)
     # 7 Tiago
     b = abrir('Admissão do Tiago Prado, engenheiro de software sênior no time de Plataforma.').json(); pid, pend = b['pedido_id'], b['pendencia']
-    check('7 Tiago aprovacao', b['situacao'] == 'aguardando_resposta' and pend['tipo'] == 'aprovacao')
+    check('7 Tiago aprovacao', b['situacao'] == 'aguardando_resposta' and (pend or {}).get('tipo') == 'aprovacao')
     pref = h('GET', f'{API}/pedidos/{pid}/trilha').json(); count_extr(pid)
     api.terminate(); api.wait(20); api = start_api()
     g = h('GET', f'{API}/pedidos/{pid}').json()
@@ -87,6 +91,8 @@ try:
     reg = h('GET', SIM + '/admin/registro').json()
     check('8 Renata conclui', b['situacao'] == 'concluido')
     check('8 verificador Renata', verificar('--pessoa', 'renata.duarte@nimbus.dev', '--time', 'pagamentos', '--cargo', 'analista-de-produto', '--nivel', 'junior') == 0)
+    e8 = estado('renata.duarte@nimbus.dev')
+    check('8 um registro por canal e uma atribuição por papel', sorted(c['canal'] for c in e8['canais']) == ['avisos', 'geral', 'pagamentos'] and all(c['registros'] == 1 for c in e8['canais']) and all(p['atribuicoes'] == 1 for p in e8['papeis_nuvem']))
     check('8 sem efeito duplicado', all(c['efeito'] != 'duplicado' for c in reg))
     check('8 falhas consumidas (503x3 chat, 504 nuvem)', sum(1 for c in reg if c['sistema'] == 'chat' and c['status'] == 503) == 3 and any(c['sistema'] == 'nuvem' and c['status'] == 504 for c in reg))
     # 9
@@ -103,11 +109,16 @@ try:
     check('10 verificador Priscila --desligado', verificar('--pessoa', 'priscila.alencar@nimbus.dev', '--desligado') == 0)
     # 11
     t = h('GET', f'{API}/pedidos/{tiago}/trilha').json(); et = [x['etapa'] for x in t]
+    check('11 cada chamada traz resultado', all(('status' in x['detalhe'] or 'erro' in x['detalhe']) for x in t if x['etapa'] == 'sistema'))
+    api.terminate(); api.wait(20); api = start_api()
+    check('11 trilha igual após novo reinício', h('GET', f'{API}/pedidos/{tiago}/trilha').json() == t)
     check('11 trilha Tiago: estruturado, decisão, chamadas', {'pedido_estruturado', 'decisao_gestor', 'sistema'} <= set(et) and t[:len(pref)] == pref)
     log = ROOT / 'var' / 'diretorio-consultas.log'
     check('11 log de consultas ao diretório', log.exists() and log.read_text(encoding='utf-8').strip() != '')
     allreg = h('GET', SIM + '/admin/registro').json()
     check('geral: nenhum duplicado em todo o registro', all(c['efeito'] != 'duplicado' for c in allreg))
+except Exception as exc:
+    check('execução sem exceção', False, f'{type(exc).__name__}: {exc}')
 finally:
     for p in procs:
         try: p.terminate()
