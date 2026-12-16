@@ -32,6 +32,8 @@ flowchart TD
 
 `esteira/api.py::create_app` integra FastAPI, `App` e `Runner`. Um lock serializa pedidos, conforme o escopo do desafio. `SqliteSessionService` guarda os checkpoints do ADK; `esteira/storage.py::Store` guarda a projeção da API e a trilha em outro SQLite. Mantenha ambos os arquivos do diretório de estado para retomar uma pendência após reiniciar. O reinício durante provisionamento fica fora do escopo.
 
+Limite do modelo: `esteira/interpreter.py::Interpreter.extract` tenta no máximo 3 vezes (esperas de 5 s e 15 s) em erro 5xx, 429 temporário ou timeout de tentativa (`attempt_timeout`, 60 s por padrão), então uma extração dura no máximo cerca de 200 s. Cota diária esgotada (429 `PerDay`) e erros 4xx não são repetidos, e o pedido termina em `falhou` com a causa na trilha. O schema de saída não usa `extra='forbid'`, porque a API Gemini rejeita `additional_properties`; campos extras devolvidos pelo modelo são descartados e a política nunca os lê. O SDK `google-genai` 2.34.0 e o ADK 2.2.0 não repetem chamadas por padrão, então não há retentativas empilhadas.
+
 A trilha combina `AuditPlugin.on_event_callback` (eventos do workflow), registros explícitos de extração e respostas humanas, e registros de cada tentativa HTTP com resultado. A saída do interpretador usa um Runner separado e por isso é registrada explicitamente no nó, sem depender de o plugin enxergá-la.
 
 ## Garantias
@@ -48,7 +50,7 @@ As retentativas cobrem erros de transporte e HTTP 408, 429, 500, 502, 503 e 504,
 
 A API oferece `POST /pedidos` (201), `GET /pedidos/{id}`, `POST /pedidos/{id}/respostas` e `GET /pedidos/{id}/trilha` (200). As três primeiras retornam `pedido_id`, `situacao`, `pendencia`, `pedido` e `acessos`. Id inexistente retorna 404; pendência inexistente/consumida retorna 409; corpo inválido retorna 422. A trilha é uma lista ordenada com `horario`, `etapa` e `detalhe`.
 
-A validação local de orquestração, MCP e sistemas usa o ADK instalado e os serviços simulados reais. Respostas de extração controladas permitem testar sem consumir Gemini. Isso não comprova qualidade linguística, latência ou limites do modelo: a execução completa com uma chave e modelo habilitados ainda precisa ser feita no ambiente avaliador.
+Validação interna (não exigida pelo desafio): `uv run pytest -q qa` sobe os simuladores reais, o MCP e o ADK e usa um interpretador falso para não consumir Gemini. `qa/live_flow.py` repete os 12 passos do avaliador com Gemini real (custa dezenas de chamadas; exige `.env` com chave e modelo). O relatório de aceite, com evidências e limites, está em `docs/engineering/acceptance-report.md`. A qualidade linguística com outros modelos e a latência de cada modelo dependem do projeto de cada pessoa no AI Studio.
 
 ## Como rodar
 
@@ -68,6 +70,7 @@ Preencha `.env` antes de iniciar a API:
 | `NIMBUS_URL` | Sistemas simulados; padrão `http://127.0.0.1:8100`. |
 | `DIRETORIO_MCP_URL` | MCP do diretório; padrão `http://127.0.0.1:8765/mcp`. |
 | `ESTEIRA_STATE_DIR` | Diretório persistente; padrão `var/esteira`. |
+| `ESTEIRA_ATTEMPT_TIMEOUT` | Opcional. Segundos por tentativa de extração no Gemini; padrão 60 (valor ausente, não numérico ou <= 0 usa 60). Aumente para modelos lentos. |
 
 Abra três terminais na raiz e execute um comando em cada:
 

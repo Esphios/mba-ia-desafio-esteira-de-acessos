@@ -17,8 +17,8 @@
     "W2a": "RED_GREEN_DONE_REVIEW_IN_W3",
     "W2b": "N/A",
     "W2c": "N/A",
-    "W3": "BLOCKED_QUOTA_EXHAUSTED",
-    "W4": "WAITING"
+    "W3": "DONE_PASS_PENDING_FINAL_REVIEW",
+    "W4": "IN_PROGRESS"
   },
   "evidence": [
     {
@@ -154,6 +154,22 @@
       "green_sha": "9795a3e",
       "result": "RED PASS (AC-CFG-1), GREEN PASS, verify estrutural PASS; teto por extração 3*60+20=200 s (antes 920 s)",
       "evidence_dir": "D:/Docs/Workspace/mba-ia-workspace/desafios/nimbus-evidence-w2a-timeoutcfg"
+    },
+    {
+      "check": "revisão independente delta BUDGET+TIMEOUT-CFG (SHA c0963ac)",
+      "verdict": "PASS COM RESSALVAS",
+      "regression": "qa 36 passed; preflight 0; protegidas 0",
+      "note": "ressalvas: TimeoutError não classificado no harness [corrigido 1120454]; spec BUDGET diz 300 (superado por CFG); sem teste inf/nan"
+    },
+    {
+      "check": "W3 live integral",
+      "sha": "1120454 (esteira/ == 9795a3e)",
+      "model": "gemini-3.5-flash-lite",
+      "command": "uv run python qa/live_flow.py (checkout limpo, esteira-api/nimbus-sistemas/nimbus-diretorio reais)",
+      "exit_code": 0,
+      "result": "32/32 PASS; 148 s; 9 extrações (1,8-9,3 s; 2 respostas 503 absorvidas por retentativa; 0 x 429)",
+      "evidence_dir": "D:/Docs/Workspace/mba-ia-workspace/desafios/nimbus-evidence-w3b",
+      "note": "pendências Renata/Priscila/reinício da API do live anterior NÃO reproduzidas; causa indeterminada, não atribuída ao provedor"
     }
   ],
   "blockers": [
@@ -169,7 +185,7 @@
       "detail": "Free Tier gemini-3.8-flash: 20 req/dia esgotadas; fluxo live completo precisa >=12 chamadas; reset em ~10h43m (a partir de 21:17 UTC). Opções: outro modelo habilitado/cota, ou aguardar reset"
     }
   ],
-  "next_action": "Revisão independente (sem Gemini) do delta BUDGET+TIMEOUT-CFG; depois UMA execução live_flow em clone limpo; W4.",
+  "next_action": "W4: smoke em clone limpo, regressão final, revisão independente final; publicar só com autorização.",
   "runtime_tests": "NOT_RUN",
   "claude_usage": "UNAVAILABLE",
   "methodology_commit": "8e39b53b689cb4a41192f943dd956b1eaea896d6"
