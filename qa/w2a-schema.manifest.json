@@ -1,0 +1,8 @@
+{
+  "spec_paths": ["docs/engineering/specs/FIX-W2A-SCHEMA.md"],
+  "test_paths": ["qa/test_w2a_schema.py"],
+  "support_paths": ["qa/test_risks.py"],
+  "command": ["uv", "run", "pytest", "-q", "qa/test_w2a_schema.py"],
+  "red_exit_codes": [1],
+  "red_pattern": "AC-SCHEMA-1: schema rejeitado pelo Gemini"
+}

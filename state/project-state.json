@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "executor": "claude-code",
+  "project": "esteira-de-acessos",
+  "project_type": "brownfield",
+  "source_base_sha": "9acdff9c08c2ad96c88c8c4a427e42e9c7823b4e",
+  "received_candidate_sha": "9a812c3e97b30456bb9d6a4be1851f6bd9912cd7",
+  "baseline": {
+    "status": "APPROVED",
+    "approved_sha": "9a812c3e97b30456bb9d6a4be1851f6bd9912cd7",
+    "approval": "Aprovação global explícita do usuário (baseline e plano) em 2026-12-16; escopo: código candidato 9a812c3 + metodologia"
+  },
+  "current_unit": "W1",
+  "units": {
+    "W0": "DONE",
+    "W1": "DONE_CHARACTERIZATION_PASS",
+    "W2a": "RED_GREEN_DONE_REVIEW_IN_W3",
+    "W2b": "N/A",
+    "W2c": "N/A",
+    "W3": "DONE_PASS",
+    "W4": "DONE_PENDING_PUBLICATION_AUTHORIZATION"
+  },
+  "evidence": [
+    {
+      "check": "protected committed trees",
+      "command": "git diff --exit-code 9acdff9c08c2ad96c88c8c4a427e42e9c7823b4e 9a812c3e97b30456bb9d6a4be1851f6bd9912cd7 -- dados/ nimbus/ testes/",
+      "exit_code": 0,
+      "scope": "local Git history only"
+    },
+    {
+      "check": "offline installation Python 3.12",
+      "command": "uv sync --locked --offline --python 3.12",
+      "exit_code": 2,
+      "result": "interpreter unavailable"
+    },
+    {
+      "check": "offline installation Python 3.13.5",
+      "command": "uv sync --locked --offline --python <local Python 3.13.5>",
+      "exit_code": 1,
+      "result": "pydantic 2.13.5 not cached"
+    },
+    {
+      "check": "static preflight",
+      "command": "python scripts/nimbus_preflight.py",
+      "exit_code": 0,
+      "scope": "11 static checks; local Git only"
+    },
+    {
+      "check": "gate smoke test",
+      "result": "PASS",
+      "scope": "synthetic disposable Git repo: RED/GREEN/verify and tampered log rejection, log runner exit 0; no product behavior tested"
+    },
+    {
+      "check": "preflight W0 reexecutado",
+      "command": "python scripts/nimbus_preflight.py",
+      "exit_code": 0,
+      "scope": "11 PASS estáticos"
+    },
+    {
+      "check": "instalação Python 3.12.10",
+      "command": "uv sync --locked --python 3.12",
+      "exit_code": 0,
+      "result": "ADK 2.2.0 instalado"
+    },
+    {
+      "check": "simuladores",
+      "command": "uv run pytest -q",
+      "exit_code": 0,
+      "result": "10 passed; testa apenas simuladores"
+    },
+    {
+      "check": "INV5 mutação em cópia descartável",
+      "command": "python qa/mutation_inv5.py <repo> <workdir>",
+      "result": "M1 sem Idempotency-Key, M2 sem reconciliação nuvem, M3 aprovação ignorada, M4 serialização por atraso: 4/4 mortos (M4 é mutante por atraso, não serialização estrutural)"
+    },
+    {
+      "check": "W1 caracterização determinística (Gemini fake; simuladores/MCP/ADK reais)",
+      "command": "uv run pytest -q qa",
+      "result": "21 passed em 192s, exit 0 (após reforço das asserções do reviewer)",
+      "scope": "não cobre Gemini real; sem falha comportamental => sem RED"
+    },
+    {
+      "check": "revisão independente W1",
+      "sha_revisado": "e93cc0e",
+      "verdict": "PASS COM RESSALVAS (18 passed no checkout limpo; lacunas de asserção AC06/17/23/24/26, INV1, AC02 corrigidas depois em testes)",
+      "note": "testes reforçados após a revisão: nova revisão do delta não feita; mudanças apenas em qa/"
+    },
+    {
+      "check": "probe Gemini #1 (1 requisição, modelo do .env)",
+      "result": "400 INVALID_ARGUMENT: additional_properties em response_schema (Extracted extra=forbid)",
+      "model_calls": "1 requisição rejeitada, 0 gerações"
+    },
+    {
+      "check": "FIX-W2A-SCHEMA RED",
+      "base": "af31e62",
+      "red_sha": "17ca765",
+      "command": "python scripts/agent_test_gate.py red/green/verify --manifest qa/w2a-schema.manifest.json",
+      "result": "RED PASS (AC-SCHEMA-1), GREEN em cf6d732, verify PASS",
+      "evidence_dir": "D:/Docs/Workspace/mba-ia-workspace/desafios/nimbus-evidence-w2a"
+    },
+    {
+      "check": "probe Gemini #2 pós-fix (1 chamada)",
+      "result": "OK extração correta (Priscila, desligamento); latência 86.9 s",
+      "model_calls": "1 observável (retries internos do SDK não observáveis)"
+    },
+    {
+      "check": "W3 live #1 (SHA 635881b, reviewer; sessão fechada antes do relatório; logs lidos pelo coordenador)",
+      "result": "29 checks; PASS passos 1-7 e parte do 8; FAIL: Marcos (503 persistente, 3 tentativas), verificadores Renata/Priscila (UNDETERMINED: saída não capturada), reinício da API no passo 11 (UNDETERMINED)",
+      "model_calls": "8 extrações observadas; latência por extração de ~3 a ~8 min",
+      "evidence_dir": "scratchpad w3r (fora do repo)"
+    },
+    {
+      "check": "W3 live #2 (SHA 50673ed, coordenador, 196 s)",
+      "result": "BLOCKED: 429 RESOURCE_EXHAUSTED, quota GenerateRequestsPerDayPerProjectPerModel-FreeTier, limite 20/dia, modelo gemini-3.8-flash, retryDelay 38596 s (~10h43m)",
+      "classification": "QUOTA_EXHAUSTED (externa); falha 'Beatriz KeyError situacao' = HARNESS_DEFECT corrigido (classificação/abort BLOCKED)",
+      "model_calls": "3 extrações bem-sucedidas (Rodrigo x3) + 2 pedidos rejeitados por 429",
+      "evidence_dir": "D:/Docs/Workspace/mba-ia-workspace/desafios/nimbus-evidence-w3"
+    },
+    {
+      "check": "retentativas ADK/SDK instalados (google-adk 2.2.0, google-genai 2.34.0)",
+      "result": "genai retry_args(None)=1 tentativa (sem retry HTTP padrão); ADK retry_options=None. Sem sobreposição: único retry é o da aplicação (3 tentativas, 5s/15s). Latência vem do modelo, não de retries empilhados."
+    },
+    {
+      "check": "INV5 M5 serialização estrutural do grafo",
+      "result": "mutante morto por 'sem sobreposição entre sistemas' (AC20)"
+    },
+    {
+      "check": "revisão independente sem Gemini (reviewer Sonnet/high, SHA a7975c6)",
+      "verdict": "PASS COM RESSALVAS",
+      "findings": "live_flow NameError(blocked) [corrigido]; M6 sobrevivia [corrigido: teste + mutante, morto]; sem timeout por tentativa [FIX-W2A-BUDGET]; verify do gate vale no SHA do GREEN com checkout LF; mutation_inv5 exige repo com .venv",
+      "regression": "27 passed no checkout do SHA revisado"
+    },
+    {
+      "check": "FIX-W2A-BUDGET RED/GREEN",
+      "base": "6107531",
+      "red_sha": "4e0bae6",
+      "green_sha": "41feb73",
+      "result": "RED PASS (AC-BUDGET-1/2), GREEN PASS, verify PASS (estrutural); revisão independente do delta pendente na próxima revisão",
+      "evidence_dir": "D:/Docs/Workspace/mba-ia-workspace/desafios/nimbus-evidence-w2a-budget"
+    },
+    {
+      "check": "regressão determinística no HEAD 41feb73",
+      "command": "uv run pytest -q qa; uv run pytest -q; python scripts/nimbus_preflight.py",
+      "result": "qa 29 passed (191 s); simuladores 10 passed; preflight 11 PASS"
+    },
+    {
+      "check": "probe Gemini #3 (novo modelo)",
+      "result": "gemini-3.5-flash-lite OK; extração correta; 7.8 s incluindo 1 retry de 503 transitório (5 s de espera)",
+      "model_calls": ">=2 requisições (1 x 503 + 1 sucesso)"
+    },
+    {
+      "check": "FIX-W2A-TIMEOUT-CFG RED/GREEN",
+      "red_sha": "5cd7166",
+      "green_sha": "9795a3e",
+      "result": "RED PASS (AC-CFG-1), GREEN PASS, verify estrutural PASS; teto por extração 3*60+20=200 s (antes 920 s)",
+      "evidence_dir": "D:/Docs/Workspace/mba-ia-workspace/desafios/nimbus-evidence-w2a-timeoutcfg"
+    },
+    {
+      "check": "revisão independente delta BUDGET+TIMEOUT-CFG (SHA c0963ac)",
+      "verdict": "PASS COM RESSALVAS",
+      "regression": "qa 36 passed; preflight 0; protegidas 0",
+      "note": "ressalvas: TimeoutError não classificado no harness [corrigido 1120454]; spec BUDGET diz 300 (superado por CFG); sem teste inf/nan"
+    },
+    {
+      "check": "W3 live integral",
+      "sha": "1120454 (esteira/ == 9795a3e)",
+      "model": "gemini-3.5-flash-lite",
+      "command": "uv run python qa/live_flow.py (checkout limpo, esteira-api/nimbus-sistemas/nimbus-diretorio reais)",
+      "exit_code": 0,
+      "result": "32/32 PASS; 148 s; 9 extrações (1,8-9,3 s; 2 respostas 503 absorvidas por retentativa; 0 x 429)",
+      "evidence_dir": "D:/Docs/Workspace/mba-ia-workspace/desafios/nimbus-evidence-w3b",
+      "note": "pendências Renata/Priscila/reinício da API do live anterior NÃO reproduzidas; causa indeterminada, não atribuída ao provedor"
+    },
+    {
+      "check": "revisão independente final W4 (clone limpo, SHA 3ad17a9)",
+      "verdict": "PASS",
+      "commands": "uv sync --locked 0; smoke README (3 serviços, :8000 404); preflight 0; diff protegidas 0; pytest simuladores 10 passed; pytest qa 36 passed (249 s); histórico sem chave; esteira/ idêntico ao SHA validado live",
+      "residual": "live passou 1x; pendências Renata/Priscila/reinício da execução anterior não reproduzidas (causa indeterminada); cota AI Studio não observável"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "B01",
+      "scope": "runtime validation in analysis environment",
+      "resolution": "run uv sync --locked in local network-enabled environment with Python >=3.12",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "B02",
+      "status": "OPEN_GLOBAL_FOR_LIVE",
+      "detail": "Free Tier gemini-3.8-flash: 20 req/dia esgotadas; fluxo live completo precisa >=12 chamadas; reset em ~10h43m (a partir de 21:17 UTC). Opções: outro modelo habilitado/cota, ou aguardar reset"
+    }
+  ],
+  "next_action": "Entrega pronta localmente. Publicar (push para o fork em origin/main) somente com autorização explícita do usuário.",
+  "runtime_tests": "NOT_RUN",
+  "claude_usage": "UNAVAILABLE",
+  "methodology_commit": "8e39b53b689cb4a41192f943dd956b1eaea896d6",
+  "candidate_final_sha_before_state_commit": "3ad17a9543d345e4c4bf8d2f30e6d8c35c809cab"
+}

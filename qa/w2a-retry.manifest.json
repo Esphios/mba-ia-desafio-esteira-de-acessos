@@ -1,0 +1,8 @@
+{
+  "spec_paths": ["docs/engineering/specs/FIX-W2A-RETRY.md"],
+  "test_paths": ["qa/test_w2a_retry.py"],
+  "support_paths": [],
+  "command": ["uv", "run", "pytest", "-q", "qa/test_w2a_retry.py"],
+  "red_exit_codes": [1],
+  "red_pattern": "AC-RETRY-1: 503 transit"
+}
