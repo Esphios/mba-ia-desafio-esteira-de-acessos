@@ -13,12 +13,12 @@
   "current_unit": "W1",
   "units": {
     "W0": "DONE",
-    "W1": "ELIGIBLE",
-    "W2a": "CONDITIONAL",
-    "W2b": "CONDITIONAL",
-    "W2c": "CONDITIONAL",
-    "W3": "NOT_STARTED",
-    "W4": "NOT_STARTED"
+    "W1": "REVIEW_PENDING",
+    "W2a": "N/A_PENDING_REVIEW",
+    "W2b": "N/A_PENDING_REVIEW",
+    "W2c": "N/A_PENDING_REVIEW",
+    "W3": "BLOCKED_B02",
+    "W4": "WAITING"
   },
   "evidence": [
     {
@@ -67,6 +67,18 @@
       "command": "uv run pytest -q",
       "exit_code": 0,
       "result": "10 passed; testa apenas simuladores"
+    },
+    {
+      "check": "W1 caracterização determinística (Gemini fake, simuladores/MCP/ADK reais)",
+      "command": "uv run pytest -q qa",
+      "sha": "e93cc0e",
+      "result": "11 passed (+ test_ac27 = 12 total ao final); sem falha de comportamento => sem RED; W2a/b/c N/A",
+      "scope": "AC01,03,04,05-26 parcial, AC27 estático; nada de Gemini real"
+    },
+    {
+      "check": "INV5 mutação em cópia descartável",
+      "command": "python qa/mutation_inv5.py <repo> <workdir>",
+      "result": "M1 sem Idempotency-Key, M2 sem reconciliação nuvem, M3 aprovação ignorada, M4 serialização por atraso: 4/4 mortos (M4 é mutante por atraso, não serialização estrutural)"
     }
   ],
   "blockers": [
@@ -80,10 +92,12 @@
       "id": "B02",
       "scope": "live evaluator",
       "resolution": "configure GOOGLE_API_KEY and GEMINI_MODEL enabled in user's AI Studio project, verify quota",
-      "status": "OPEN_LOCAL"
+      "status": "OPEN_LOCAL",
+      "detail": ".env tem GOOGLE_API_KEY preenchida; GEMINI_MODEL vazio. Falta escolher modelo habilitado e cota"
     }
   ],
-  "next_action": "W1: criar qa/ e caracterização contra candidato intacto; sem RED fabricado; B02 bloqueia apenas testes live. Sem push.",
+  "next_action": "Aguardar reviewer W1; depois W4 (README ok estático), W3 bloqueada até GEMINI_MODEL. Sem push.",
   "runtime_tests": "NOT_RUN",
-  "claude_usage": "UNAVAILABLE"
+  "claude_usage": "UNAVAILABLE",
+  "methodology_commit": "8e39b53b689cb4a41192f943dd956b1eaea896d6"
 }
