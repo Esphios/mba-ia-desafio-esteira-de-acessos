@@ -17,8 +17,8 @@
     "W2a": "RED_GREEN_DONE_REVIEW_IN_W3",
     "W2b": "N/A",
     "W2c": "N/A",
-    "W3": "DONE_PASS_PENDING_FINAL_REVIEW",
-    "W4": "IN_PROGRESS"
+    "W3": "DONE_PASS",
+    "W4": "DONE_PENDING_PUBLICATION_AUTHORIZATION"
   },
   "evidence": [
     {
@@ -170,6 +170,12 @@
       "result": "32/32 PASS; 148 s; 9 extrações (1,8-9,3 s; 2 respostas 503 absorvidas por retentativa; 0 x 429)",
       "evidence_dir": "D:/Docs/Workspace/mba-ia-workspace/desafios/nimbus-evidence-w3b",
       "note": "pendências Renata/Priscila/reinício da API do live anterior NÃO reproduzidas; causa indeterminada, não atribuída ao provedor"
+    },
+    {
+      "check": "revisão independente final W4 (clone limpo, SHA 3ad17a9)",
+      "verdict": "PASS",
+      "commands": "uv sync --locked 0; smoke README (3 serviços, :8000 404); preflight 0; diff protegidas 0; pytest simuladores 10 passed; pytest qa 36 passed (249 s); histórico sem chave; esteira/ idêntico ao SHA validado live",
+      "residual": "live passou 1x; pendências Renata/Priscila/reinício da execução anterior não reproduzidas (causa indeterminada); cota AI Studio não observável"
     }
   ],
   "blockers": [
@@ -185,8 +191,9 @@
       "detail": "Free Tier gemini-3.8-flash: 20 req/dia esgotadas; fluxo live completo precisa >=12 chamadas; reset em ~10h43m (a partir de 21:17 UTC). Opções: outro modelo habilitado/cota, ou aguardar reset"
     }
   ],
-  "next_action": "W4: smoke em clone limpo, regressão final, revisão independente final; publicar só com autorização.",
+  "next_action": "Entrega pronta localmente. Publicar (push para o fork em origin/main) somente com autorização explícita do usuário.",
   "runtime_tests": "NOT_RUN",
   "claude_usage": "UNAVAILABLE",
-  "methodology_commit": "8e39b53b689cb4a41192f943dd956b1eaea896d6"
+  "methodology_commit": "8e39b53b689cb4a41192f943dd956b1eaea896d6",
+  "candidate_final_sha_before_state_commit": "3ad17a9543d345e4c4bf8d2f30e6d8c35c809cab"
 }
