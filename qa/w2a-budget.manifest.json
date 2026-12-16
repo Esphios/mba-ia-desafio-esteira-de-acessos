@@ -1,0 +1,8 @@
+{
+  "spec_paths": ["docs/engineering/specs/FIX-W2A-BUDGET.md"],
+  "test_paths": ["qa/test_w2a_budget.py"],
+  "support_paths": [],
+  "command": ["uv", "run", "pytest", "-q", "qa/test_w2a_budget.py"],
+  "red_exit_codes": [1],
+  "red_pattern": "AC-BUDGET-"
+}
